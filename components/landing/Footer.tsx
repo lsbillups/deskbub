@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 const groups = [
   { title: 'Product', links: [['Meet Kaka', '/free-desktop-pet'], ['Custom Pet', '/custom-desktop-pet'], ['Pricing', '/pricing'], ['Download', '/download']] },
-  { title: 'Resources', links: [['Blog', '/blog'], ['How It Works', '/#how-it-works'], ['Paws At You', 'https://pawsatyou.net/'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Refunds', '/refund']] },
+  { title: 'Resources', links: [['Blog', '/blog'], ['How It Works', '/#how-it-works'], ['Paws At You', 'https://pawsatyou.net/'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Analytics preferences', '/privacy#analytics-preferences'], ['Terms', '/terms'], ['Refunds', '/refund']] },
 ];
 
 export default function Footer({ lazyBadges = false }: { lazyBadges?: boolean }) {

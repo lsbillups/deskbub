@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      ...["/api/:path*", "/dashboard/:path*", "/upload/:path*", "/sign-in/:path*", "/sign-up/:path*"].map(
+      ...["/api/:path*", "/dashboard/:path*", "/upload/:path*", "/sign-in/:path*", "/sign-up/:path*", "/pvuv-frame"].map(
         (source) => ({
           source,
           headers: [

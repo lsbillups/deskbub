@@ -1,4 +1,5 @@
 import Footer from '@/components/landing/Footer';
+import { PvuvPreference } from '@/components/analytics/PvuvAnalytics';
 import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Privacy Policy', description: 'How DeskBub collects, uses, and protects your personal data.' };
 export default function PrivacyPage() {
@@ -6,7 +7,7 @@ export default function PrivacyPage() {
     <main className="min-h-screen bg-cream pt-24 pb-16 px-6">
       <div className="max-w-3xl mx-auto prose prose-sm">
         <h1 className="text-3xl font-display font-bold text-text-primary mb-2">Privacy Policy</h1>
-        <p className="text-text-secondary text-sm mb-8">Last updated: August 2026</p>
+        <p className="text-text-secondary text-sm mb-8">Last updated: December 2026</p>
 
         <h2>1. Information We Collect</h2>
         <p>When you use DeskBub, we collect:</p>
@@ -36,7 +37,11 @@ export default function PrivacyPage() {
         <h2>6. Cookies</h2>
         <p>We use essential cookies for authentication and session management. No tracking cookies are used.</p>
 
-        <h2>7. Contact</h2>
+        <h2 id="analytics-preferences" className="scroll-mt-24">7. Website Analytics</h2>
+        <p>We use <a href="https://www.pvuv.ai/privacy" className="underline">PVUV</a> to measure visits to public pages. PVUV receives the page path, referring site, and basic browser and network information. PVUV analytics is on by default and runs without tracking cookies. You can change your choice at any time, and it applies to this browser.</p>
+        <PvuvPreference />
+
+        <h2>8. Contact</h2>
         <p>For privacy questions, contact us at <strong>support@deskbub.com</strong>.</p>
       </div>
       <Footer />

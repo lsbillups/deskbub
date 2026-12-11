@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Poppins } from 'next/font/google';
 import { ClerkProvider } from '@clerk/nextjs';
 import { Analytics } from '@vercel/analytics/next';
+import { PvuvAnalytics } from '@/components/analytics/PvuvAnalytics';
 import Navbar from '@/components/landing/Navbar';
 import './globals.css';
 
@@ -42,7 +43,7 @@ export default function RootLayout({
         <body className="min-h-full flex flex-col font-sans">
           <Navbar />
           {children}
-          {process.env.VERCEL_ENV === 'production' && <Analytics />}
+          {process.env.VERCEL_ENV === 'production' && <><Analytics /><PvuvAnalytics /></>}
         </body>
       </html>
     </ClerkProvider>
