@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import ts from 'typescript';
 import { PGlite } from '@electric-sql/pglite';
 import { createClient } from '@supabase/supabase-js';
+import { loader } from './generation-test-loader.mjs';
 
 const local = process.argv.includes('--local');
 const runtime = resolve('.private-upgrade/checkout-test-runtime');
@@ -55,7 +56,8 @@ const env={DESKBUB_DATA_ENVIRONMENT:'sandbox',NEXT_PUBLIC_SUPABASE_URL:'http://1
   DESKBUB_SANDBOX_SUPABASE_URL:'http://127.0.0.1:54321',DESKBUB_PRODUCTION_SUPABASE_URL:'https://production.invalid',
   CREEM_API_KEY:'creem_test_synthetic',CREEM_WEBHOOK_SECRET:'synthetic_secret',
   CREEM_BASIC_PRODUCT_ID:'prod_synthetic_basic',CREEM_PLUS_PRODUCT_ID:'prod_synthetic_plus',NEXT_PUBLIC_APP_URL:'https://local.deskbub.com'};
-const product={id:env.CREEM_PLUS_PRODUCT_ID,price:999,currency:'USD',billing_type:'onetime',status:'active',mode:'test'};
+const product={id:env.CREEM_PLUS_PRODUCT_ID,price:999,currency:'USD',billing_type:'onetime',status:'active',mode:'test',
+  features:[{type:'customerCredits',customer_credits:{amount:'8',requires_moderation:true}}]};
 const beginArgs=id=>({p_request_id:id,p_user_id:user,p_product_id:product.id,p_plan:'plus',p_mode:'test',p_amount:999});
 const completeArgs=(id,checkout)=>({p_request_id:id,p_user_id:user,p_checkout_id:checkout,p_checkout_url:'https://creem.io/test/'+checkout});
 function provider(options={}) {
@@ -101,7 +103,7 @@ await check('Checkout persistence failure withholds URL and retains pending inte
   await assert.rejects(createTrackedCheckout(user,'plus',broken,env,p.request,id));assert.equal((await row(id)).status,'pending');
 });
 await check('Wrong product, amount, mode or inactive SKU never creates a checkout',async()=>{
-  for (const invalid of [{id:'wrong'},{price:499},{currency:'EUR'},{mode:'prod'},{status:'archived'},{billing_type:'recurring'}]) {
+  for (const invalid of [{id:'wrong'},{price:499},{currency:'EUR'},{mode:'prod'},{status:'archived'},{billing_type:'recurring'},{features:[]}]) {
     const id=randomUUID(),p=provider({product:invalid});await assert.rejects(createTrackedCheckout(user,'plus',rpc,env,p.request,id));
     assert.equal(p.posts(),0);assert.equal(await row(id),null);
   }
@@ -161,6 +163,56 @@ await check('All checkout attempts preserve subscription usage and total credits
   if (local) {const r=await client.from('subscriptions').select('user_id,tier,generations_used,max_generations').eq('user_id',user).single();assert.equal(r.error,null);actual=r.data;}
   else actual=(await sql.query('select user_id,tier,generations_used,max_generations from subscriptions where user_id=$1',[user])).rows[0];
   assert.deepEqual(actual,before);
+});
+if (!local) await check('Signed wallet purchase links one customer and records payment exactly once',async()=>{
+  await sql.exec(await readFile('supabase/migrations/202612110002_creem_wallet_purchases.sql','utf8'));
+  await sql.query("insert into deskbub_accounts(user_id,pairing_code) values($1,'123456')",[user]);
+  const id=randomUUID(),p=provider();
+  await createTrackedCheckout(user,'plus',rpc,env,p.request,id);
+  const {checkout_id}=await row(id);
+  const payload={id:'evt_fixture',eventType:'checkout.completed',object:{
+    id:checkout_id,status:'completed',mode:'test',product:{id:product.id},
+    order:{id:'ord_fixture',status:'paid',product:product.id,customer:'cust_fixture'},
+    metadata:{userId:user,generationWallet:'v1'},
+  }};
+  const handle=loader()('lib/creem/webhook.ts').handleCreemWebhook;
+  const walletRpc=async(name,args)=>{
+    assert.equal(name,'deskbub_record_wallet_purchase');
+    try {
+      const keys=['p_event_id','p_order_id','p_user_id','p_tier','p_credits','p_product_id','p_checkout_id','p_customer_id','p_mode'];
+      const res=await sql.query('select deskbub_record_wallet_purchase($1,$2,$3,$4,$5,$6,$7,$8,$9) as receipt',keys.map(k=>args[k]));
+      return {data:res.rows[0].receipt,error:null};
+    } catch(error) {return {data:null,error};}
+  };
+  const accept=async body=>{
+    const raw=JSON.stringify(body);
+    return handle(raw,createHmac('sha256',env.CREEM_WEBHOOK_SECRET).update(raw).digest('hex'),walletRpc,env);
+  };
+  const wrong=structuredClone(payload);wrong.object.metadata.userId='wrong-user';
+  assert.equal((await accept(wrong)).status,503);
+  assert.equal((await row(id)).paid_at,null);
+  assert.equal((await accept(payload)).status,200);
+  assert.equal((await accept(payload)).status,200);
+  const otherOrder=structuredClone(payload);otherOrder.id='evt_other';otherOrder.object.order.id='ord_other';
+  assert.equal((await accept(otherOrder)).status,503);
+  assert.ok((await row(id)).paid_at);
+  const [sub]=(await sql.query('select generations_used,max_generations from subscriptions where user_id=$1',[user])).rows;
+  assert.deepEqual(sub,{generations_used:5,max_generations:16});
+  const [link]=(await sql.query('select customer_id from deskbub_creem_wallet_links where user_id=$1',[user])).rows;
+  assert.equal(link.customer_id,'cust_fixture');
+});
+if (!local) await check('Photo limits allow a Plus batch and reject repeated or excessive checks',async()=>{
+  await sql.exec(await readFile('supabase/migrations/202612110004_photo_attempt_limits.sql','utf8'));
+  const admit=async(kind,id=randomUUID())=>(await sql.query(
+    'select deskbub_admit_photo_attempt($1,$2,$3) as admitted',[user,kind,id])).rows[0].admitted;
+  const first=randomUUID();
+  assert.equal(await admit('review',first),true);
+  assert.equal(await admit('review',first),false);
+  for(let i=0;i<14;i++) assert.equal(await admit('review'),true);
+  assert.equal(await admit('review'),false);
+  assert.equal(await admit('upload'),true);
+  await sql.query("update deskbub_photo_attempts set created_at=now()-interval '16 minutes' where kind='review'");
+  assert.equal(await admit('review'),true);
 });
 await writeFile(resolve('.private-upgrade',local?'local-supabase/checkout-tracking-verification.json':'checkout-tracking-verification.json'),
   JSON.stringify({verifiedAt:new Date().toISOString(),passed,checks,localPostgres:local,providerSimulated:true,productionWrites:false},null,2)+'\n');

@@ -235,11 +235,11 @@ export default function CustomPetWorkspace({ embedded = false, initialFiles = []
           body: JSON.stringify({ contentType: f.type, size: f.size }) });
         const upload = await authorization.json();
         if (!authorization.ok) throw new Error(upload.error || 'Photo upload could not be prepared.');
-        const { error: ue } = await supabase.storage.from('pet-photos').uploadToSignedUrl(upload.path, upload.token, f, { cacheControl: '3600', contentType: f.type });
+          const { error: ue } = await supabase.storage.from(upload.bucket).uploadToSignedUrl(upload.path, upload.token, f, { cacheControl: '3600', contentType: f.type });
         if (ue) throw new Error(`Upload failed: ${f.name}`);
         setProgress(Math.round(((i + 1) / filesList.length) * 50));
         setStage('processing');
-        const data = await runGeneration('/api/generate-pet', { imageUrl: upload.publicUrl });
+          const data = await runGeneration('/api/generate-pet', { imageUrl: upload.imageUrl });
         if (!data.processedUrl) throw new Error('The processed photo is unavailable.');
         urls.push(data.processedUrl);
         setProcessedUrls([...urls]);
@@ -564,7 +564,7 @@ export default function CustomPetWorkspace({ embedded = false, initialFiles = []
                       className="px-8 py-4 bg-orange-500 text-white font-bold rounded-full hover:bg-orange-600 transition-all shadow-xl disabled:opacity-60 text-lg cursor-pointer">
                       {isGenerating ? 'Generating...' : `🎬 Generate ${Math.min(processedUrls.length, gensLeft, MAX_TOTAL - totalVideos)} Video${Math.min(processedUrls.length, gensLeft, MAX_TOTAL - totalVideos) !== 1 ? 's' : ''}`}
                     </button>
-                    {isGenerating && <p className="text-xs text-text-secondary/60 mt-3">About 1 minute per video. Please wait...</p>}
+                    {isGenerating && <p className="text-xs text-text-secondary/60 mt-3">Generation and content checks can take a few minutes.</p>}
                   </div>
 
                   <button onClick={() => { setStage('done'); setFiles([]); setPreviewUrls([]); setProcessedUrls([]); }}
@@ -635,7 +635,7 @@ export default function CustomPetWorkspace({ embedded = false, initialFiles = []
                       className="px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold rounded-full hover:from-purple-600 hover:to-pink-600 transition-all shadow-xl disabled:opacity-60 disabled:cursor-wait text-lg cursor-pointer">
                       {isGenerating ? '🎬 Generating...' : `🎬 Generate ${tier === 'plus' ? checkedCount : 1} Video${(tier === 'plus' ? checkedCount : 1) !== 1 ? 's' : ''}`}
                     </button>
-                    {isGenerating && <p className="text-xs text-text-secondary/60 mt-3">About 1 minute per video. Please wait...</p>}
+                    {isGenerating && <p className="text-xs text-text-secondary/60 mt-3">Generation and content checks can take a few minutes.</p>}
                   </div>
                 </div>
               )}

@@ -6,7 +6,8 @@ let successUrl,requests=0;
 const rpc=async name=>({data:name==='deskbub_begin_checkout'?{created:true}:{recorded:true},error:null});
 const request=async(url,options={})=>{
  requests++;
- if(options.method!=='POST')return Response.json({id:'basic-fixture',price:299,currency:'USD',billing_type:'onetime',status:'active',mode:'test'});
+ if(options.method!=='POST')return Response.json({id:'basic-fixture',price:299,currency:'USD',billing_type:'onetime',status:'active',mode:'test',
+   features:[{type:'customerCredits',customer_credits:{amount:'1',requires_moderation:true}}]});
  const body=JSON.parse(options.body);successUrl=body.success_url;
  return Response.json({id:'checkout-fixture',product:'basic-fixture',request_id:body.request_id,mode:'test',metadata:body.metadata,checkout_url:'https://test.creem.io/fixture'});
 };

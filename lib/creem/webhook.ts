@@ -12,6 +12,17 @@ export async function handleCreemWebhook(raw: string, signature: string | null, 
     assertCheckoutAllowed(env);
     const purchase = parsePaidCheckout(JSON.parse(raw), env);
     if (!purchase) return { status: 200, body: { received: true } };
+    if (purchase.handling === 'wallet') {
+      const { data, error } = await rpc('deskbub_record_wallet_purchase', {
+        p_event_id: purchase.eventId, p_order_id: purchase.orderId, p_user_id: purchase.userId,
+        p_tier: purchase.plan, p_credits: purchase.credits, p_product_id: purchase.productId,
+        p_checkout_id: purchase.checkoutId, p_customer_id: purchase.customerId, p_mode: purchase.mode,
+      });
+      if (error || typeof (data as { duplicate?: boolean } | null)?.duplicate !== 'boolean') {
+        throw new Error('Wallet purchase recording failed.');
+      }
+      return { status: 200, body: { received: true } };
+    }
     const review = purchase.handling === 'review';
     const { data, error } = await rpc(review ? 'deskbub_quarantine_purchase' : 'deskbub_grant_purchase', review ? {
       p_event_id: purchase.eventId, p_order_id: purchase.orderId, p_user_id: purchase.userId,

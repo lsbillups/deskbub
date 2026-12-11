@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import styles from './KakaPhotoShowcase.module.css';
 
@@ -13,9 +13,9 @@ const actions = [
   { id: 'bouncy', name: 'Bouncy', photo: 'P11', alt: 'Kaka facing the camera on grass, wearing a red harness', description: 'A playful bounce from the same photo used for Lie down.' },
 ] as const;
 
-type Props = { id?: string; mode?: 'full' | 'compact' | 'single'; title?: string; description?: string; showCtas?: boolean; initialAction?: number };
+type Props = { id?: string; mode?: 'full' | 'compact' | 'single'; title?: string; description?: string; showCtas?: boolean; initialAction?: number; animationLabel?: string; children?: ReactNode };
 
-export default function KakaPhotoShowcase({ id = 'kaka-examples', mode = 'full', title = 'See the photo. Meet the desktop pet.', description = 'Meet Kaka, our free desktop dog. Explore the real photos behind his five included animations.', showCtas = true, initialAction = 0 }: Props) {
+export default function KakaPhotoShowcase({ id = 'kaka-examples', mode = 'full', title = 'See the photo. Meet the desktop pet.', description = 'Meet Kaka, our free desktop dog. Explore the real photos behind his five included animations.', showCtas = true, initialAction = 0, animationLabel, children }: Props) {
   const [index, setIndex] = useState(initialAction);
   const [dark, setDark] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -85,9 +85,9 @@ export default function KakaPhotoShowcase({ id = 'kaka-examples', mode = 'full',
               </button>
             </div>
             <div>
-              <div className={styles.label}><h3>{active.name}</h3><span>Included with free Kaka</span></div>
+              <div className={styles.label}><h3>{active.name}</h3><span>{animationLabel ?? 'Included with free Kaka'}</span></div>
               <div className={`${styles.stage} ${dark ? styles.dark : ''}`}>
-                <video key={`${active.id}-${retry}`} ref={videoRef} src={`${media}/${active.id}.webm`} poster={`${media}/${active.id}.png`} muted loop playsInline preload="metadata" aria-label={`${active.name}: one of Kaka’s five free desktop animations`} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setError(true)} />
+                <video key={`${active.id}-${retry}`} ref={videoRef} src={`${media}/${active.id}.webm`} poster={`${media}/${active.id}.png`} muted loop playsInline preload="metadata" aria-label={`${active.name}: ${animationLabel ?? 'one of Kaka’s five free desktop animations'}`} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setError(true)} />
                 {error && <div className={styles.error} role="alert">Animation couldn’t load. <button type="button" onClick={() => { setError(false); setRetry(r => r + 1); }}>Try again</button></div>}
               </div>
               <div className={styles.toolbar}>
@@ -102,7 +102,7 @@ export default function KakaPhotoShowcase({ id = 'kaka-examples', mode = 'full',
           <p className={styles.caption} aria-live="polite">{active.description}</p>
         </div>
         {mode === 'single' ? <div className={styles.ctas}><Link href="/free-desktop-pet#kaka-actions" className={styles.secondary}>See all five Kaka actions <span aria-hidden="true">→</span></Link><Link href="/custom-desktop-pet#kaka-examples" className={styles.textLink}>Create a pet from my photo</Link></div> : showCtas && <div className={styles.ctas}><Link href="/pricing#pricing-plans" className={styles.primary}>Create a pet from my photo</Link><Link href="/download" className={styles.secondary}>Use Kaka for free</Link></div>}
-        <p className={styles.truth}>Kaka is our original brand example. Custom results vary by photo and action; Basic includes one default action.</p>
+        {children ?? <p className={styles.truth}>Kaka is our original brand example. Custom results vary by photo and action; Basic includes one default action.</p>}
       </div>
       <dialog ref={dialogRef} className={styles.dialog} onClick={event => { if (event.target === event.currentTarget) dialogRef.current?.close(); }}>
         <form method="dialog"><button type="submit" autoFocus>Close photo</button></form>

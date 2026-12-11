@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useUser } from '@clerk/nextjs';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -27,7 +27,7 @@ export default function CustomFlow() {
 }
 
 function CustomFlowSession({ isLoaded, isSignedIn, userId }: { isLoaded: boolean; isSignedIn: boolean; userId?: string }) {
-  const [plan, setPlan] = useState<Plan>('basic');
+  const [plan, setPlan] = useState<Plan>('plus');
   const [files, setFiles] = useState<File[]>([]);
   const [urls, setUrls] = useState<string[]>([]);
   const [account, setAccount] = useState<'loading' | 'free' | 'paid' | 'error'>(isSignedIn ? 'loading' : 'free');
@@ -36,7 +36,6 @@ function CustomFlowSession({ isLoaded, isSignedIn, userId }: { isLoaded: boolean
   const paymentReturn = useSyncExternalStore(subscribeLocation, paymentSnapshot, () => false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const input = useRef<HTMLInputElement>(null);
 
   const updateFiles = useCallback((next: File[]) => {
     setFiles(next);
@@ -77,21 +76,43 @@ function CustomFlowSession({ isLoaded, isSignedIn, userId }: { isLoaded: boolean
 
   async function select(selected: File[]) {
     setError('');
-    if (!selected.length) return;
-    const max = plan === 'basic' ? 1 : 5;
-    if (selected.length > max) { setError(`Choose up to ${max} photo${max > 1 ? 's' : ''} for ${plan === 'basic' ? 'Basic' : 'Plus'}.`); return; }
+    if (!selected.length || busy) return;
+    const nextFiles = [...files, ...selected];
+    const limit = plan === 'plus' ? 5 : 1;
+    if (nextFiles.length > limit) {
+      setError(plan === 'plus' ? 'Plus fits up to five photos. Remove a photo or add fewer at once.' : 'Basic includes one photo. Choose Plus to add more.');
+      return;
+    }
     if (selected.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024 || !file.size)) {
       setError('Choose JPG, PNG or WebP photos, each under 10 MB.'); return;
     }
-    try { await persist(selected, plan, userId || null); updateFiles(selected); }
+    setBusy(true);
+    try {
+      await persist(nextFiles, plan, userId || null);
+      updateFiles(nextFiles);
+    }
     catch (err) { setError(err instanceof Error ? err.message : 'Please allow browser storage and try again.'); }
+    finally { setBusy(false); }
+  }
+
+  async function removePhoto(index: number) {
+    const next = files.filter((_, i) => i !== index);
+    setBusy(true);
+    setError('');
+    try {
+      if (next.length) await persist(next, plan, userId || null);
+      else await clearCustomDraft(userId);
+      updateFiles(next);
+    } catch { setError('Could not remove this photo. Please try again.'); }
+    finally { setBusy(false); }
   }
 
   async function choosePlan(next: Plan) {
-    if (next === 'basic' && files.length > 1) { setError('Basic uses one photo. Remove the extra photos before switching, or keep Plus.'); return; }
     setError('');
-    try { if (files.length) await persist(files, next, userId || null); setPlan(next); }
+    setBusy(true);
+    try { await persist(files, next, userId || null); setPlan(next); }
     catch (err) { setError(err instanceof Error ? err.message : 'Please try again.'); }
+    finally { setBusy(false); }
   }
 
   async function continueFlow() {
@@ -121,34 +142,36 @@ function CustomFlowSession({ isLoaded, isSignedIn, userId }: { isLoaded: boolean
     setPlan(workspacePlan); updateFiles(next);
   }} />;
 
-  return <section className={styles.form} aria-labelledby="custom-create-title">
-    <h2 id="custom-create-title">Start with your pet’s photo</h2>
-    <p className={styles.intro}>Choose a photo, pick your plan, then create your desktop companion here.</p>
-    <label className={styles.photoPicker} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (restored && !busy) void select(Array.from(event.dataTransfer.files)); }}>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple={plan === 'plus'} disabled={!restored || busy}
+  return <section className={styles.form} aria-label="Desktop pet maker">
+    {files.length > 0 && <div className={styles.photoTray}>
+      <p aria-live="polite">Your photos · {files.length} of {plan === 'plus' ? 5 : 1}</p>
+      <ul>{urls.map((url, index) => <li key={url}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={`Selected photo: ${files[index].name}`} />
+        <button type="button" aria-label={`Remove photo ${index + 1}`} disabled={busy} onClick={() => void removePhoto(index)}>×</button>
+      </li>)}</ul>
+    </div>}
+    {files.length < (plan === 'plus' ? 5 : 1) && <label className={styles.photoPicker} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (restored && !busy) void select(Array.from(event.dataTransfer.files)); }}>
+      <input type="file" aria-label={files.length ? 'Add more photos' : 'Choose pet photos'} accept="image/jpeg,image/png,image/webp" multiple={plan === 'plus'} disabled={!restored || busy}
         onChange={event => { void select(Array.from(event.target.files || [])); event.target.value = ''; }} />
-      {urls.length ? <span className={styles.previews}>{urls.map((url, index) => /* eslint-disable-next-line @next/next/no-img-element */
-        <img src={url} alt={`Selected photo: ${files[index]?.name || index + 1}`} key={url} />)}</span> : <span className={styles.choose}>Choose a pet photo <span aria-hidden="true">↑</span></span>}
-      <span>{files.length ? `${files.length} photo${files.length > 1 ? 's' : ''} selected · Click to change` : 'or drop it here · JPG, PNG, WebP · Up to 10 MB each'}</span>
-    </label>
-    {files.length > 0 && <button className={styles.remove} type="button" disabled={busy} onClick={async () => {
-      try { await clearCustomDraft(userId); updateFiles([]); setError(''); } catch { setError('Could not remove the saved photo. Please retry.'); }
-    }}>Remove saved photos</button>}
-    <fieldset className={styles.plans} disabled={busy}>
+      <span className={styles.choose}>{files.length ? '+ Add more photos' : 'Choose Pet Photos'}</span>
+      <span>{files.length ? 'Select individually or together' : 'Choose or drop photos · JPG, PNG, WebP · Up to 10 MB each'}</span>
+    </label>}
+    {files.length > 0 && <fieldset className={styles.plans} disabled={busy}>
       <legend>Choose your one-time plan</legend>
-      {(['basic', 'plus'] as const).map(value => <label key={value} className={styles.plan}>
-        <input type="radio" name="custom-plan" value={value} checked={plan === value} onChange={() => void choosePlan(value)} />
-        <span><strong>{value === 'basic' ? 'Basic' : 'Plus'}</strong><small>{value === 'basic' ? '1 photo · 1 default action' : '1–5 photos · 8 generations · Keep up to 5'}</small></span>
+      {(['plus', 'basic'] as const).map(value => <label key={value} className={styles.plan}>
+        <input type="radio" name="custom-plan" value={value} checked={plan === value} disabled={value === 'basic' && files.length > 1} onChange={() => void choosePlan(value)} />
+        <span><strong>{value === 'basic' ? 'Basic' : 'Plus'}</strong><small>{value === 'basic' ? files.length > 1 ? 'Remove extra photos to use Basic' : '1 photo · 1 default action' : '1–5 photos · Up to 8 generations · Keep up to 5 actions'}</small></span>
         <strong>{value === 'basic' ? '$2.99' : '$9.99'}</strong>
       </label>)}
-    </fieldset>
-    <p className={styles.note}>No subscription. The selected image is an original-photo preview, not a generated result. Your photo stays in this browser until you start processing it.</p>
+    </fieldset>}
+    <p className={styles.note}>Your photos stay in this browser until you start processing them. <a href="#custom-plans">Compare Basic and Plus</a>.</p>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {paymentReturn && <p className={styles.note} role="status">Confirming your purchase. Your photos are saved. If confirmation is delayed, refresh your balance or contact support before paying again.</p>}
     {account === 'error' || paymentReturn ? <button className={styles.primary} type="button" disabled={account === 'loading'} onClick={() => { setError(''); setAccount('loading'); setAttempt(value => value + 1); }}>Refresh purchase status</button> :
-      <button className={styles.primary} type="button" disabled={!isLoaded || !restored || account === 'loading' || !files.length || busy} onClick={() => void continueFlow()}>
-        {busy ? 'Opening checkout…' : !isLoaded || !restored || account === 'loading' ? 'Loading…' : !isSignedIn ? 'Sign in to continue' : `Continue with ${plan === 'basic' ? 'Basic · $2.99' : 'Plus · $9.99'}`}
+      files.length > 0 && <button className={styles.primary} type="button" disabled={!isLoaded || !restored || account === 'loading' || busy} onClick={() => void continueFlow()}>
+        {busy ? 'One moment…' : `Continue with ${plan === 'basic' ? 'Basic · $2.99' : 'Plus · $9.99'}`}
       </button>}
-    <p className={styles.note}>Already purchased? Sign in with the same account to continue your saved pet. <Link href="/sign-in?redirect_url=%2Fcustom-desktop-pet%23custom-create">Sign in</Link></p>
+    <p className={styles.note}>Already purchased? <Link href="/sign-in?redirect_url=%2Fcustom-desktop-pet%23custom-create">Sign in to continue</Link> with the same account.</p>
   </section>;
 }

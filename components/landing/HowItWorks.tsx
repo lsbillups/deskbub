@@ -1,40 +1,31 @@
 import Link from 'next/link';
 
 const steps = [
-  { number: '01', emoji: '📷', title: 'Upload one photo', description: 'Start with a clear photo of your dog, cat, rabbit, bird, or another pet.' },
-  { number: '02', emoji: '✨', title: 'Choose your option', description: 'Create one action with Basic or generate more choices and keep five with Plus.' },
-  { number: '03', emoji: '🎬', title: 'Get your animations', description: 'DeskBub creates transparent movements designed to float above your apps.' },
-  { number: '04', emoji: '🖥️', title: 'Put them on your desktop', description: 'Download the app, enter your pairing code, and choose how your pet behaves.' },
+  { number: '01', emoji: '📷', title: 'Upload your pet photos', description: 'Choose clear photos of your dog, cat, or other pet. With Plus, you can upload multiple photos.' },
+  { number: '02', emoji: '🎬', title: 'Choose a plan and create your animations', description: 'Basic creates one default action. With Plus, generate more options and choose up to five animations to keep.' },
+  { number: '03', emoji: '🖥️', title: 'Put your pet on your desktop', description: <><Link href="/download" className="font-medium text-[#894040] underline underline-offset-4">Download the app</Link> and enter your pairing code to see your pet float above your apps.</> },
 ];
 
 export default function HowItWorks() {
   return (
-    <section id="custom-journey" className="scroll-mt-20 bg-cream px-6 py-20">
+    <section id="how-it-works" className="scroll-mt-20 bg-cream px-5 py-16 sm:px-8 sm:py-20">
       <div className="mx-auto max-w-6xl">
         <div className="text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-coral">Your custom pet journey</p>
-          <h2 className="mt-3 font-display text-3xl font-bold text-text-primary sm:text-4xl">One clear next step, all the way to your desktop</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-text-secondary">You&apos;ll always know where you are and what comes next.</p>
+          <h2 className="font-display text-3xl font-bold text-text-primary sm:text-4xl">Make a Desktop Pet in Three Steps</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-lg text-text-secondary">Turn your pet photos into an animated desktop companion in three steps.</p>
         </div>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-10 grid gap-5 md:grid-cols-3">
           {steps.map((step) => (
-            <article key={step.number} className="rounded-3xl border border-gray-100 bg-white p-7 shadow-sm">
-              <div className="flex items-center justify-between"><span className="text-4xl">{step.emoji}</span><span className="font-display text-sm font-extrabold text-coral/60">{step.number}</span></div>
+            <li key={step.number} className="rounded-3xl border border-gray-100 bg-white p-7 shadow-sm">
+              <div className="flex items-center justify-between"><span aria-hidden="true" className="text-4xl">{step.emoji}</span><span aria-hidden="true" className="font-display text-sm font-extrabold text-[#aa454b]">{step.number}</span></div>
               <h3 className="mt-6 font-display text-xl font-bold text-text-primary">{step.title}</h3>
               <p className="mt-2 leading-relaxed text-text-secondary">{step.description}</p>
-            </article>
+            </li>
           ))}
+        </ol>
+        <div className="mt-10 text-center">
+          <Link href="/custom-desktop-pet#custom-create" className="inline-flex min-h-12 items-center justify-center rounded-full bg-coral px-6 py-3 text-center font-bold text-white shadow-lg shadow-coral/20 transition-colors hover:bg-coral-dark focus-visible:outline-2 focus-visible:outline-offset-4">Start Creating My Pet</Link>
         </div>
-        <div className="mt-10 flex flex-col items-center justify-center gap-3 text-center sm:flex-row">
-          <Link href="/custom-desktop-pet#custom-create" className="rounded-full bg-coral px-7 py-3.5 font-bold text-white shadow-lg shadow-coral/20 hover:bg-coral-dark">Start with My Pet Photo</Link>
-          <Link href="/download" className="rounded-full border-2 border-text-primary/10 bg-white px-7 py-3 font-bold text-text-primary hover:border-mint/50">I&apos;d Rather Try Kaka for Free</Link>
-        </div>
-        <p className="mt-6 text-center text-sm text-text-secondary">
-          Prefer to understand every option first?{' '}
-          <Link href="/blog/how-to-make-a-desktop-pet" className="font-bold text-coral underline decoration-coral/25 underline-offset-4 hover:decoration-coral">
-            Read how to make a desktop pet three different ways.
-          </Link>
-        </p>
       </div>
     </section>
   );

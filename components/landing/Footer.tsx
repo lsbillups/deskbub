@@ -5,7 +5,7 @@ const groups = [
   { title: 'Resources', links: [['Blog', '/blog'], ['How It Works', '/#how-it-works'], ['Paws At You', 'https://pawsatyou.net/'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Refunds', '/refund']] },
 ];
 
-export default function Footer() {
+export default function Footer({ lazyBadges = false }: { lazyBadges?: boolean }) {
   return (
     <footer className="bg-text-primary px-6 py-14 text-white">
       <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-[1.5fr_1fr_1fr]">
@@ -34,32 +34,32 @@ export default function Footer() {
         <a href="https://launchzone.co/tools/deskbub" target="_blank" rel="noopener noreferrer" className="flex h-12 min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
           {/* Keep the directory's original badge URL for its verification. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://launchzone.co/badges/classic-dark.svg" alt="Featured on LaunchZone" width="150" height="48" className="h-auto max-h-10 w-auto max-w-full" />
+          <img loading={lazyBadges ? "lazy" : undefined} src="https://launchzone.co/badges/classic-dark.svg" alt="Featured on LaunchZone" width="150" height="48" className="h-auto max-h-10 w-auto max-w-full" />
         </a>
         <a href="https://toolrain.com/item/deskbub" target="_blank" rel="noopener noreferrer" className="flex h-12 min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
           {/* Keep the directory's original badge URL for its verification. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://toolrain.com/badges/badge-listed-dark.svg" alt="Listed on ToolRain" className="h-auto max-h-10 w-auto max-w-full" />
+          <img loading={lazyBadges ? "lazy" : undefined} src="https://toolrain.com/badges/badge-listed-dark.svg" alt="Listed on ToolRain" className="h-auto max-h-10 w-auto max-w-full" />
         </a>
         <a href="https://domainrank.app" target="_blank" rel="noopener noreferrer" className="flex h-12 min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
           {/* Keep the directory's original badge URL for its verification. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://domainrank.app/api/badge/deskbub.com?style=small&theme=dark" alt="deskbub.com Domain Rating" width="249" height="40" className="h-auto max-h-10 w-auto max-w-full" />
+          <img loading={lazyBadges ? "lazy" : undefined} src="https://domainrank.app/api/badge/deskbub.com?style=small&theme=dark" alt="deskbub.com Domain Rating" width="249" height="40" className="h-auto max-h-10 w-auto max-w-full" />
         </a>
         <a href="https://fazier.com/launches/deskbub" target="_blank" rel="noopener noreferrer" className="flex h-12 min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
           {/* Keep the directory's original badge URL for its verification. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&theme=dark" alt="Fazier badge" width="120" className="h-auto max-h-10 w-auto max-w-full" />
+          <img loading={lazyBadges ? "lazy" : undefined} src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&theme=dark" alt="Fazier badge" width="120" className="h-auto max-h-10 w-auto max-w-full" />
         </a>
         <a href="https://sellwithboost.com" target="_blank" rel="noopener noreferrer" className="flex h-12 min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
           {/* Keep the directory's original badge URL for its verification. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://sellwithboost.com/badge/listing-dark.svg" alt="Listed on Sell With boost" className="h-auto max-h-10 w-auto max-w-full" />
+          <img loading={lazyBadges ? "lazy" : undefined} src="https://sellwithboost.com/badge/listing-dark.svg" alt="Listed on Sell With boost" className="h-auto max-h-10 w-auto max-w-full" />
         </a>
         <a href="https://findly.tools/deskbub?utm_source=deskbub" target="_blank" rel="noopener noreferrer" className="flex h-12 min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
           {/* Keep the directory's original badge URL for its verification. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://findly.tools/badges/findly-tools-badge-dark.svg" alt="Featured on Findly.tools" width="175" height="55" className="h-auto max-h-10 w-auto max-w-full" />
+          <img loading={lazyBadges ? "lazy" : undefined} src="https://findly.tools/badges/findly-tools-badge-dark.svg" alt="Featured on Findly.tools" width="175" height="55" className="h-auto max-h-10 w-auto max-w-full" />
         </a>
       </div>
     </footer>

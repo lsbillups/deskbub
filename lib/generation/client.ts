@@ -34,6 +34,7 @@ async function drive(record: SavedRequest, onPhase?: (phase?: string) => void): 
     }
     if (!response.ok || !data.success) {
       const state = data.status === 'failed' ? 'failed' : data.status === 'uncertain' ? 'uncertain' : 'paused';
+      if (typeof data.phase === 'string') onPhase?.(data.phase);
       if (state === 'failed') { record.done = true; save(record); }
       throw new SavedTaskError(data.error || 'Your saved task could not finish. Resume it instead of generating again.', state);
     }

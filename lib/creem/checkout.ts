@@ -7,7 +7,8 @@ type CheckoutRpc = (name: string, args: Record<string, string | number>) =>
   PromiseLike<{ data: unknown; error: unknown }>;
 
 export async function createTrackedCheckout(userId: string, plan: Plan, rpc: CheckoutRpc,
-  env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, requestId = randomUUID(), returnPath = '/dashboard?upgraded=true') {
+  env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, requestId = randomUUID(),
+  returnPath = '/dashboard?upgraded=true', customerId?: string) {
   if (!['/dashboard?upgraded=true', '/custom-desktop-pet?upgraded=true#custom-create'].includes(returnPath)) throw new Error('Invalid checkout return path');
   assertCheckoutAllowed(env);
   const productId = productForPlan(plan, env);
@@ -26,6 +27,12 @@ export async function createTrackedCheckout(userId: string, plan: Plan, rpc: Che
     product.billing_type !== 'onetime' || product.status !== 'active' || product.mode !== mode) {
     throw new Error('Product does not match advertised price');
   }
+  if (!Array.isArray(product.features) || !product.features.some((feature: { type?: string; customer_credits?: {
+    requires_moderation?: boolean; amount?: string | number } }) => feature.type === 'customerCredits' &&
+      feature.customer_credits?.requires_moderation === true && String(feature.customer_credits.amount) === (plan === 'basic' ? '1' : '8'))) {
+    throw new Error('The selected product does not grant moderated generation credits.');
+  }
+  if (customerId && !/^cust_[a-z0-9]+$/i.test(customerId)) throw new Error('Invalid checkout customer.');
   // request_id is a correlation ID. Do not assume Creem deduplicates POST requests.
   const intent = await rpc('deskbub_begin_checkout', { p_request_id: requestId, p_user_id: userId,
     p_product_id: productId, p_plan: plan, p_mode: mode, p_amount: price });
@@ -35,7 +42,8 @@ export async function createTrackedCheckout(userId: string, plan: Plan, rpc: Che
   const response = await request(base + '/v1/checkouts', {
     method: 'POST', headers: { 'x-api-key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ product_id: productId, request_id: requestId,
-      success_url: new URL(returnPath, appUrl).href, metadata: { userId } }),
+      success_url: new URL(returnPath, appUrl).href, ...(customerId ? { customer: { id: customerId } } : {}),
+      metadata: { userId, generationWallet: 'v1' } }),
     signal: AbortSignal.timeout(15000),
   });
   const data = await response.json();

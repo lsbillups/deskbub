@@ -1,5 +1,9 @@
 import sharp from 'sharp';
 
+export const PRIVATE_PHOTO_BUCKET = 'pet-photo-intake';
+export const PRIVATE_PHOTO_PATH = `/storage/v1/object/authenticated/${PRIVATE_PHOTO_BUCKET}/`;
+export const PRIVATE_REVIEW_BUCKET = 'pet-video-review';
+
 export function isLocalSandboxStorage(url: URL): boolean {
   return process.env.VERCEL_ENV !== 'production' && process.env.DESKBUB_DATA_ENVIRONMENT === 'sandbox' &&
     url.origin === process.env.NEXT_PUBLIC_SUPABASE_URL && url.origin === process.env.DESKBUB_SANDBOX_SUPABASE_URL &&
@@ -22,12 +26,12 @@ export async function preparePhotoInput(bytes: Buffer): Promise<Buffer> {
   return photo.rotate().toColourspace('srgb').resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true }).png().toBuffer();
 }
 
-export function storageImageUrl(value: unknown): string {
+export function storageImageUrl(value: unknown, pathPrefix = '/storage/v1/object/public/pet-photos/'): string {
   if (typeof value !== 'string') throw new Error('Please upload a photo first.');
   const base = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
   const url = new URL(value);
   if ((url.protocol !== 'https:' && !isLocalSandboxStorage(url)) || url.origin !== base.origin || url.username || url.password ||
-      !url.pathname.startsWith('/storage/v1/object/public/pet-photos/')) {
+      url.search || url.hash || !url.pathname.startsWith(pathPrefix)) {
     throw new Error('Please use a photo uploaded to DeskBub.');
   }
   return url.href;

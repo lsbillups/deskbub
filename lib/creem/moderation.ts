@@ -8,13 +8,11 @@ const CREEM_BASE = process.env.CREEM_API_KEY?.startsWith('creem_test')
   ? 'https://test-api.creem.io'
   : 'https://api.creem.io';
 
-export async function screenPrompt(prompt: string, userId: string): Promise<{ passed: boolean; error?: string }> {
+export async function screenPrompt(prompt: string, userId: string, generationId?: string): Promise<
+  { passed: true; id: string } | { passed: false; error: string }
+> {
   if (!process.env.CREEM_API_KEY) {
-    // No Creem key configured — allow through in dev, block in prod
-    if (process.env.NODE_ENV === 'production') {
-      return { passed: false, error: 'Moderation not configured.' };
-    }
-    return { passed: true };
+    return { passed: false, error: 'Moderation not configured.' };
   }
 
   try {
@@ -26,7 +24,7 @@ export async function screenPrompt(prompt: string, userId: string): Promise<{ pa
       },
       body: JSON.stringify({
         prompt,
-        external_id: `user_${userId}`,
+        external_id: `user_${userId}${generationId ? `:gen_${generationId}` : ''}`,
       }),
       signal: AbortSignal.timeout(5000),
     });
@@ -39,11 +37,14 @@ export async function screenPrompt(prompt: string, userId: string): Promise<{ pa
 
     const result = await res.json();
 
-    if (result.decision === 'deny' || result.decision === 'flag') {
+    if (result?.decision === 'deny' || result?.decision === 'flag') {
       return { passed: false, error: 'This content was flagged by our safety system. Please try a different photo.' };
     }
 
-    return { passed: true };
+    if (result?.decision === 'allow' && typeof result.id === 'string' && result.id.trim()) {
+      return { passed: true, id: result.id };
+    }
+    return { passed: false, error: 'Unable to verify content. Please try again.' };
   } catch (err) {
     console.error('Moderation call failed:', err);
     // Fail closed

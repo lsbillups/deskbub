@@ -11,10 +11,11 @@ export function progressCounts(progress: BatchProgress) {
 export function progressLabel(item: ProgressItem): string {
   if (item.status === 'succeeded') return 'Completed';
   if (item.status === 'failed') return 'Could not finish';
-  if (item.status === 'uncertain') return 'Needs support review';
+  if (item.status === 'uncertain') return item.phase === 'apimart_manual_review' ? 'Waiting for manual review' : 'Needs support review';
   if (item.status === 'paused') return 'Paused — progress saved';
   if (item.status === 'queued') return 'Queued';
-  if (item.phase === 'key_ready' || item.phase?.startsWith('key_')) return 'Removing video background';
-  if (item.phase === 'saving') return 'Saving video';
+  if (item.phase === 'key_ready' || item.phase?.startsWith('key_') || item.phase?.startsWith('apimart_key_')) return 'Removing video background';
+  if (item.phase === 'saving' || item.phase === 'apimart_saving') return 'Saving video';
+  if (item.phase?.startsWith('apimart_review_') || item.phase?.startsWith('apimart_recheck')) return 'Checking video content';
   return 'Generating video';
 }

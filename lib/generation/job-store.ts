@@ -1,13 +1,50 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Job, JobStore } from './jobs';
+import { PRIVATE_PHOTO_BUCKET, PRIVATE_PHOTO_PATH, PRIVATE_REVIEW_BUCKET, storageImageUrl } from './media';
 
 type DB = ReturnType<typeof createAdminClient>;
+
+export async function admitPhotoAttempt(db: DB, userId: string, kind: 'upload' | 'review', id: string) {
+  const { data, error } = await db.rpc('deskbub_admit_photo_attempt', {
+    p_user_id: userId, p_kind: kind, p_request_id: id,
+  });
+  if (error || typeof data !== 'boolean') throw new Error('The photo request could not be checked.');
+  return data;
+}
 export class SupabaseJobStore implements JobStore {
   constructor(private db: DB) {}
   async read(userId: string, id: string): Promise<Job | null> {
     const { data, error } = await this.db.from('deskbub_animation_jobs').select('*').eq('id', id).eq('user_id', userId).maybeSingle();
     if (error) throw new Error('Saved generation unavailable.');
     return data as Job | null;
+  }
+  async downloadOriginal(job: Job): Promise<Buffer> {
+    const path = new URL(storageImageUrl(job.payload.imageUrl, PRIVATE_PHOTO_PATH)).pathname;
+    const directory = `${PRIVATE_PHOTO_PATH}original/${job.user_id}/`;
+    if (!path.startsWith(directory) || !/^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(path.slice(directory.length))) {
+      throw new Error('The saved photo does not belong to this account.');
+    }
+    const { data, error } = await this.db.storage.from(PRIVATE_PHOTO_BUCKET).download(path.slice(PRIVATE_PHOTO_PATH.length));
+    if (error || !data || data.size > 10 * 1024 * 1024) throw new Error('The uploaded photo is unavailable.');
+    return Buffer.from(await data.arrayBuffer());
+  }
+
+  async stageReviewVideo(job: Job, bytes: Buffer, hash: string) {
+    const { error } = await this.db.storage.from(PRIVATE_REVIEW_BUCKET)
+      .upload(`${job.id}/${hash}.mp4`, bytes, { contentType: 'video/mp4', upsert: true });
+    if (error) throw new Error('Could not stage the review video.');
+  }
+
+  async signedReviewVideo(job: Job, hash: string) {
+    const { data, error } = await this.db.storage.from(PRIVATE_REVIEW_BUCKET)
+      .createSignedUrl(`${job.id}/${hash}.mp4`, 15 * 60);
+    if (error || !data?.signedUrl) throw new Error('The reviewed video could not be prepared for processing.');
+    return data.signedUrl;
+  }
+
+  async removeReviewVideo(job: Job, hash: string) {
+    const { error } = await this.db.storage.from(PRIVATE_REVIEW_BUCKET).remove([`${job.id}/${hash}.mp4`]);
+    if (error) throw new Error('Could not clear the staged video.');
   }
   async start(userId: string, id: string, kind: Job['kind'], fingerprint: string, payload: Job['payload']): Promise<Job> {
     const { data, error } = await this.db.rpc('deskbub_start_generation', {

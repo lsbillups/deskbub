@@ -26,8 +26,9 @@ export function verifyCreemSignature(raw: string, signature: string | null, secr
 }
 export function parsePaidCheckout(body: unknown, env: NodeJS.ProcessEnv = process.env) {
   const e = body as { id?: string; eventType?: string; object?: {
-    status?: string; mode?: string; product?: { id?: string }; order?: { id?: string; status?: string; product?: string; mode?: string };
-    metadata?: { userId?: string }; } };
+    id?: string; status?: string; mode?: string; product?: { id?: string }; customer?: { id?: string };
+    order?: { id?: string; status?: string; product?: string; mode?: string; customer?: string };
+    metadata?: { userId?: string; generationWallet?: string }; } };
   if (e?.eventType !== 'checkout.completed') return null;
   const o = e.object;
   if (typeof e.id !== 'string' || !e.id || typeof o?.order?.id !== 'string' || !o.order.id || o.status !== 'completed' || o.order.status !== 'paid') throw new Error('Invalid paid checkout.');
@@ -41,5 +42,13 @@ export function parsePaidCheckout(body: unknown, env: NodeJS.ProcessEnv = proces
   const purchase = { eventId: e.id, orderId: o.order.id, productId, plan, credits: PLANS[plan].credits };
   if (isLegacyProduct(productId)) return { ...purchase, userId, handling: 'review' as const };
   if (!userId) throw new Error('Invalid paid checkout account.');
+  if (o.metadata?.generationWallet === 'v1') {
+    const customerId = o.customer?.id ?? o.order.customer;
+    if (typeof customerId !== 'string' || !/^cust_[a-z0-9]+$/i.test(customerId) ||
+        (o.order.customer && o.order.customer !== customerId) || typeof o.id !== 'string' || !o.id) {
+      throw new Error('Invalid generation wallet checkout.');
+    }
+    return { ...purchase, userId, checkoutId: o.id, customerId, mode: expectedMode, handling: 'wallet' as const };
+  }
   return { ...purchase, userId, handling: 'grant' as const };
 }

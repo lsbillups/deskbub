@@ -1,8 +1,12 @@
 import type { Metadata } from 'next';
+import { Inter, Poppins } from 'next/font/google';
 import { ClerkProvider } from '@clerk/nextjs';
 import { Analytics } from '@vercel/analytics/next';
 import Navbar from '@/components/landing/Navbar';
 import './globals.css';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const poppins = Poppins({ subsets: ['latin'], weight: ['700', '800'], variable: '--font-poppins', display: 'swap' });
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://deskbub.com'),
@@ -34,7 +38,7 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-      <html lang="en" className="h-full antialiased">
+      <html lang="en" className={`h-full antialiased ${inter.variable} ${poppins.variable}`}>
         <body className="min-h-full flex flex-col font-sans">
           <Navbar />
           {children}
