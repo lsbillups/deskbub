@@ -117,15 +117,15 @@ const allBlogPosts: BlogPostSummary[] = [
   },
   {
     slug: 'how-to-make-a-desktop-pet',
-    title: 'How to Make a Desktop Pet on Your Computer (3 Ways)',
+    title: 'How to Make Your Own Desktop Pet (3 Ways)',
     description:
-      'Compare creating a desktop pet with Codex, building a standalone app, or using DeskBub to try Kaka free and turn your own pet photo into a custom companion.',
+      'Learn how to make a desktop pet on Windows or Mac. Turn your pet photos into animations, create a character with ChatGPT, or build your own with Python.',
     excerpt:
-      'Compare the Codex, do-it-yourself, and DeskBub routes—then choose the one that matches how much you want to build yourself.',
+      'Turn a pet photo into an animation, design a character in ChatGPT or download a working Python example with a blinking pixel cat.',
     category: 'Desktop Pet Guide',
     publishedAt: '2026-08-19',
-    updatedAt: '2026-09-19',
-    readingTime: '9 min read',
+    updatedAt: '2026-12-15',
+    readingTime: '7 min read',
     featured: false,
   },
   {
