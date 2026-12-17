@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 const groups = [
   { title: 'Product', links: [['Meet Kaka', '/free-desktop-pet'], ['Custom Pet', '/custom-desktop-pet'], ['Pricing', '/pricing'], ['Download', '/download']] },
-  { title: 'Resources', links: [['Blog', '/blog'], ['How It Works', '/#how-it-works'], ['Paws At You', 'https://pawsatyou.net/'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Analytics preferences', '/privacy#analytics-preferences'], ['Terms', '/terms'], ['Refunds', '/refund']] },
+  { title: 'Resources', links: [['Blog', '/blog'], ['How It Works', '/#how-it-works'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Analytics preferences', '/privacy#analytics-preferences'], ['Terms', '/terms'], ['Refunds', '/refund']] },
 ];
 
 export default function Footer({ lazyBadges = false }: { lazyBadges?: boolean }) {
@@ -17,8 +17,6 @@ export default function Footer({ lazyBadges = false }: { lazyBadges?: boolean })
             <a href="https://www.showmysites.com" target="_blank" rel="noopener" className="transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">ShowMySites</a>
             <span aria-hidden="true" className="mx-2">·</span>
             <a href="https://twelve.tools" target="_blank" rel="noopener" className="transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Twelve Tools</a>
-            <span aria-hidden="true" className="mx-2">·</span>
-            <a href="https://aihustle.tools/" target="_blank" rel="noopener" className="transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">AI Hustle</a>
             <span aria-hidden="true" className="mx-2">·</span>
             <a href="https://launchtory.com/projects/deskbub" target="_blank" rel="noopener" className="transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Launchtory</a>
           </p>
@@ -45,11 +43,6 @@ export default function Footer({ lazyBadges = false }: { lazyBadges?: boolean })
           {/* Keep the directory's original badge URL for its verification. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img loading={lazyBadges ? "lazy" : undefined} src="https://domainrank.app/api/badge/deskbub.com?style=small&theme=dark" alt="deskbub.com Domain Rating" width="249" height="40" className="h-auto max-h-10 w-auto max-w-full" />
-        </a>
-        <a href="https://fazier.com/launches/deskbub" target="_blank" rel="noopener noreferrer" className="flex h-12 min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-          {/* Keep the directory's original badge URL for its verification. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img loading={lazyBadges ? "lazy" : undefined} src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&theme=dark" alt="Fazier badge" width="120" className="h-auto max-h-10 w-auto max-w-full" />
         </a>
         <a href="https://sellwithboost.com" target="_blank" rel="noopener noreferrer" className="flex h-12 min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
           {/* Keep the directory's original badge URL for its verification. */}
