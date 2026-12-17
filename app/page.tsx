@@ -57,7 +57,7 @@ export default function HomePage() {
       <HowItWorks />
       <Features />
       <HomeFAQ />
-      <Footer lazyBadges />
+      <Footer lazyBadges showDailyGamesLink />
     </main>
   );
 }

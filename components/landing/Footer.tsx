@@ -5,7 +5,7 @@ const groups = [
   { title: 'Resources', links: [['Blog', '/blog'], ['How It Works', '/#how-it-works'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Analytics preferences', '/privacy#analytics-preferences'], ['Terms', '/terms'], ['Refunds', '/refund']] },
 ];
 
-export default function Footer({ lazyBadges = false }: { lazyBadges?: boolean }) {
+export default function Footer({ lazyBadges = false, showDailyGamesLink = false }: { lazyBadges?: boolean; showDailyGamesLink?: boolean }) {
   return (
     <footer className="bg-text-primary px-6 py-14 text-white">
       <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-[1.5fr_1fr_1fr]">
@@ -24,7 +24,13 @@ export default function Footer({ lazyBadges = false }: { lazyBadges?: boolean })
         {groups.map((group) => (
           <div key={group.title}>
             <h2 className="text-sm font-bold uppercase tracking-[0.16em] text-white/45">{group.title}</h2>
-            <ul className="mt-4 space-y-3 text-sm text-white/70">{group.links.map(([label, href]) => <li key={href}><Link href={href} {...(href.startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="transition hover:text-white">{label}</Link></li>)}</ul>
+            <ul className="mt-4 space-y-3 text-sm text-white/70">{group.links.map(([label, href]) => <li key={href}><Link href={href} {...(href.startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="transition hover:text-white">{label}</Link></li>)}
+              {showDailyGamesLink && group.title === 'Resources' && (
+                <li>
+                  <a href="https://dailygamespro.com/" target="_blank" rel="noopener noreferrer" className="transition hover:text-white">Play Free Daily Games</a>
+                </li>
+              )}
+            </ul>
           </div>
         ))}
       </div>
